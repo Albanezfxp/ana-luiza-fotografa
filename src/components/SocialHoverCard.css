@@ -1,0 +1,22 @@
+.social-card { position: relative; }
+.social-card__gatilho { color: var(--preto); }
+.social-card__cartao {
+  position: absolute; left: 0; top: calc(100% + 0.5rem);
+  width: 20rem; max-width: calc(100vw - 2 * var(--margem)); max-height: calc(100svh - 4rem);
+  overflow: hidden auto; overscroll-behavior: contain;
+  background: var(--preto); color: var(--marfim); border: 1px solid #a6885c55; border-radius: 12px;
+  font-size: 0.9375rem; line-height: 1.45; transform-origin: 2rem top;
+}
+.social-card__capa { width: 100%; height: 5rem; object-fit: cover; object-position: 50% 28%; }
+.social-card__corpo { display: grid; gap: 0.85rem; padding: 1rem; }
+.social-card__quem { display: flex; align-items: center; gap: 0.75rem; }
+.social-card__quem img { flex: none; border-radius: 50%; object-fit: cover; }
+.social-card__quem p { min-width: 0; }
+.social-card__quem strong, .social-card__quem span { display: block; overflow-wrap: anywhere; }
+.social-card strong { font-weight: 500; }
+.social-card__quem span, .social-card__dados { color: var(--suave); font-size: 0.875rem; }
+.social-card__dados { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.social-card__dados strong { color: var(--champanhe); }
+.social-card__seguir { padding: 0.6rem 1rem; background: var(--champanhe); color: var(--preto); border-radius: 8px; font-weight: 500; text-align: center; text-decoration: none; transition: background 0.2s; }
+.social-card__seguir:hover { background: var(--marfim); }
+.topo .social-card__seguir:focus-visible { outline-color: var(--marfim); }
