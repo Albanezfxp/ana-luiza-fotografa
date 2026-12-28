@@ -26,8 +26,7 @@ export default function App() {
         <TempoReal />
         <Eventos />
         <Servicos />
-        {/* Só em npm run dev até as clientes autorizarem */}
-        {import.meta.env.DEV && <Depoimentos />}
+        <Depoimentos />
         <Sobre />
         <Reserva />
         <ESe />

@@ -3,5 +3,5 @@ design/
 node_modules/
 dist/
 
-# imagens provisórias ou sem autorização: só aparecem em npm run dev
+# imagens provisórias ou sem autorização: não entram no site
 src/assets/so-dev/

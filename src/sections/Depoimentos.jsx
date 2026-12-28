@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEmCena } from '../lib/useEmCena.js';
-import lista from '../content/depoimentos-dev.js';
+import lista from '../content/depoimentos.js';
 import abraco from '../assets/fotos/casamento-abraco.webp';
 import festa from '../assets/videos/gravando-festa.webp';
 
@@ -19,12 +19,12 @@ const cards = capas.flatMap(capa => {
 });
 
 // O print com as frases importantes marcadas. Aparece inteiro ou no `trecho` definido, sempre entre linhas
-function Print({ d }) {
+function Print({ d, visto }) {
   const [topo, base] = d.trecho ?? [0, d.h];
   return (
     <span className="depo__print" style={{ '--r': d.w / (base - topo), '--topo': `${(-topo / d.h) * 100}%` }}>
       <span><span>
-        <img src={d.src} width={d.w} height={d.h} alt={`Print da conversa: ${d.texto}`} />
+        <img src={d.src} width={d.w} height={d.h} alt={`Print da conversa: ${d.texto}`} loading={visto ? 'eager' : 'lazy'} decoding="async" />
         {d.marcas.map(([mx, my, mw, mh], i) => (
           <i
             key={i}
@@ -62,7 +62,6 @@ export default function Depoimentos() {
     };
   }, [aberto]);
 
-  if (!cards.length) return null;
   return (
     <section className="depo" id="depoimentos" aria-labelledby="depoimentos-titulo">
       <h2 id="depoimentos-titulo">O que dizem meus clientes</h2>
@@ -90,7 +89,7 @@ export default function Depoimentos() {
                 <span className="depo__frase">{antes}<mark>{marcada}</mark>{depois}</span>
                 <span className="depo__ver" aria-hidden="true">Ver a conversa</span>
                 <span className="depo__verso" aria-hidden={!ativo}>
-                  <Print d={d} />
+                  <Print d={d} visto={visto} />
                   <span className="depo__pontos" role="list">
                     {d.pontos.map(p => <span key={p} role="listitem">{p}</span>)}
                   </span>
