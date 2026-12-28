@@ -2,23 +2,22 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { whatsapp } from '../content/site.js';
 import video from '../assets/videos/gravando-festa.mp4';
 import capa from '../assets/videos/gravando-festa.webp';
-import story from '../assets/miniaturas/story.webp';
+import gravado from '../assets/fotos/aniversario-bolo-faisca.webp';
 import retrato from '../assets/miniaturas/avatar.webp';
-import quadro1 from '../assets/miniaturas/gravando-festa-baloes.webp';
-import quadro2 from '../assets/miniaturas/gravando-de-costas.webp';
-import quadro3 from '../assets/miniaturas/editando-no-celular.webp';
-import quadro4 from '../assets/miniaturas/gravando-festa-luzes.webp';
+import quadro1 from '../assets/miniaturas/aniversario-bolo-faisca.webp';
+import quadro2 from '../assets/miniaturas/infantil-fazendinha.webp';
+import quadro3 from '../assets/miniaturas/infantil-fundo-do-mar.webp';
+import quadro4 from '../assets/miniaturas/infantil-doces-caranguejo.webp';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const quadros = [quadro1, quadro2, quadro3, quadro4];
 const passos = [
-  ['Grava', 'O momento acontece e a Ana já está com o celular na mão.'],
-  ['Publica', 'O Story entra no ar com a festa ainda rolando.'],
-  ['Entrega', 'Fotos e vídeos editados chegam de 24h a 48h depois.']
+  ['Gravo', 'O momento acontece e eu já estou com o celular na mão.'],
+  ['Publico', 'Os Stories entram no ar durante o evento.'],
+  ['Entrego', 'Envio as fotos e os vídeos editados de 24h a 48h depois.']
 ];
 
 const Coracao = props => (
@@ -56,12 +55,18 @@ function useVideo(raiz) {
         if (!leituras.at(-1).isIntersecting) return;
         carregar.disconnect();
         filme.preload = 'auto';
-        secao.querySelectorAll('img').forEach(img => img.decode?.().catch(() => {}));
+        // Uma imagem por vez: decodificar todas juntas disputa com a rolagem
+        [...secao.querySelectorAll('img')].reduce((fila, img) => fila.then(() => img.decode()).catch(() => {}), Promise.resolve());
       },
       { rootMargin: '60% 0px' }
     );
     const tocar = new IntersectionObserver(
-      leituras => (leituras.at(-1).isIntersecting ? filme.play().catch(() => {}) : filme.pause()),
+      leituras => {
+        const perto = leituras.at(-1).isIntersecting;
+        secao.toggleAttribute('data-perto', perto); // liga as camadas da cena, no CSS
+        if (perto) filme.play().catch(() => {});
+        else filme.pause();
+      },
       { rootMargin: '30% 0px' }
     );
     carregar.observe(secao);
@@ -112,10 +117,11 @@ function animar(raiz, largo) {
     tl.fromTo(q('.tr__barras b')[i], { scaleX: 0 }, { scaleX: 1, ease: 'none', duration: trocas[i + 1] - trocas[i] }, trocas[i]);
   });
 
-  // 2. O disparo publica: o anel do Story contorna o aparelho
+  // 2. O disparo publica: a tela passa a mostrar o que a Ana gravou e o anel do Story contorna o aparelho
   tl.to(q('.camera__disparo b'), { scale: 0.7, duration: 0.18, yoyo: true, repeat: 1 }, 3)
     .to(q('.tr__video'), { scale: 0.86, duration: 0.35 }, 3.2)
     .to(q('.camera'), { autoAlpha: 0, duration: 0.25 }, 3.25)
+    .fromTo(q('.tr__gravado'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 3.3)
     .fromTo(q('.tr__anel'), { autoAlpha: 0, scale: 1.3 }, { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'power3.out' }, 3.35)
     .to(q('.tr__video'), { scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, 3.7)
     .fromTo(q('.tr__tela .story'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 }, 3.75)
@@ -176,7 +182,8 @@ export default function TempoReal() {
 
   useGSAP(
     () => {
-      const livre = 'and (prefers-reduced-motion: no-preference)';
+      // Abaixo de 17em o texto está ampliado: vale a versão parada, igual ao CSS
+      const livre = 'and (min-width: 17em) and (prefers-reduced-motion: no-preference)';
       const mm = gsap.matchMedia();
       mm.add(`(min-aspect-ratio: 1001/1000) ${livre}`, () => animar(raiz.current, true));
       mm.add(`(max-aspect-ratio: 1/1) ${livre}`, () => animar(raiz.current, false));
@@ -192,7 +199,7 @@ export default function TempoReal() {
             {['Em casa', 'Em outra cidade'].map(lugar => (
               <div className="tr__longe" key={lugar}>
                 <div>
-                  <img className="tr__copia" src={story} alt="" decoding="async" />
+                  <img className="tr__copia" src={gravado} alt="" decoding="async" />
                   <TopoStory />
                 </div>
                 <span>{lugar}</span>
@@ -205,6 +212,7 @@ export default function TempoReal() {
               <div className="tr__tela">
                 <div className="tr__video">
                   <video src={video} poster={capa} muted loop playsInline preload="none" tabIndex={-1} />
+                  <img className="tr__gravado" src={gravado} alt="" decoding="async" />
                   <i className="tr__bruto" />
                 </div>
                 <div className="camera">
@@ -240,11 +248,6 @@ export default function TempoReal() {
             </ol>
           </div>
         </div>
-      </div>
-
-      <div className="tr__fim">
-        <p>Mais de 40 eventos cobertos em João Pessoa e região.</p>
-        <a className="botao" href={whatsapp} target="_blank" rel="noopener">Quero no meu evento</a>
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 // FlexCarousel, de React Bits (https://reactbits.dev). Alterado: textos em pt-BR, prop label, sem fotos de exemplo, fotos decodificadas fora da
-// thread principal e enviadas à GPU uma por vez.
+// thread principal e enviadas à GPU uma por vez, resolução que cede em aparelho lento e sem redesenho ao passar o mouse.
 import { useEffect, useRef, useState } from 'react';
 import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from 'ogl';
 
@@ -61,7 +61,7 @@ const BEND_PRESETS = {
 const FIT_ASPECT = { portrait: 0.75, square: 1, landscape: 4 / 3 };
 const TAPS = 12;
 const PIXEL_BUDGET = 4.5e6;
-const INTRO_DURATION = { rise: 2.1, bloom: 1.6, spin: 2.2, deal: 1.5, fade: 0.35 };
+const INTRO_DURATION = { rise: 1.3, bloom: 1.6, spin: 2.2, deal: 1.5, fade: 0.35 };
 
 const wrap = (value, size) => ((((value + size / 2) % size) + size) % size) - size / 2;
 const clamp01 = value => Math.min(Math.max(value, 0), 1);
@@ -247,6 +247,7 @@ const FlexCarousel = ({
   captureWheel = true,
   onChange,
   onSelect,
+  onSemWebgl,
   label: regionLabel = 'Galeria de fotos',
   className = '',
   style
@@ -255,7 +256,7 @@ const FlexCarousel = ({
   const settingsRef = useRef(null);
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
-  const callbacksRef = useRef({ onChange, onSelect });
+  const callbacksRef = useRef({ onChange, onSelect, onSemWebgl });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -268,7 +269,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect };
+    callbacksRef.current = { onChange, onSelect, onSemWebgl };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -302,7 +303,15 @@ const FlexCarousel = ({
     const container = containerRef.current;
     if (!container) return undefined;
 
+    // Um contexto só: criar outro antes, para testar, travaria a página duas vezes
+    const atributos = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
+    const canvas = document.createElement('canvas');
+    if (!canvas.getContext('webgl2', atributos)) {
+      callbacksRef.current.onSemWebgl?.();
+      return undefined;
+    }
     const renderer = new Renderer({
+      canvas,
       dpr: Math.min(window.devicePixelRatio || 1, 2),
       alpha: true,
       premultipliedAlpha: true,
@@ -310,12 +319,7 @@ const FlexCarousel = ({
       depth: false
     });
     const gl = renderer.gl;
-    if (!renderer.isWebgl2) {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return undefined;
-    }
     gl.clearColor(0, 0, 0, 0);
-    const canvas = gl.canvas;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -446,57 +450,60 @@ const FlexCarousel = ({
         image: [1, 1],
         dispose: () => {}
       };
-      const image = new Image();
-      image.crossOrigin = 'anonymous';
-      image.decoding = 'async';
-      const enviar = async () => {
-        if (!alive || !slots.includes(slot)) return;
-        const bitmap = await createImageBitmap(image, { imageOrientation: 'flipY' }).catch(() => null);
-        await new Promise(resolve => setTimeout(resolve, 40));
-        if (!alive || !slots.includes(slot)) return;
-        texture.flipY = !bitmap;
-        texture.image = bitmap || image;
-        texture.update();
-        slot.image = [image.naturalWidth || 1, image.naturalHeight || 1];
-        slot.aspect = slot.image[0] / slot.image[1];
+      const emUso = () => alive && slots.includes(slot);
+      // A partir do arquivo baixado a decodificação sai da thread principal; a partir de um <img>, trava a página por foto
+      const baixada = fetch(item.src, { priority: 'low' }).then(r => (r.ok ? r.blob() : Promise.reject(new Error(`Foto ${r.status}`))));
+      baixada.catch(() => {});
+      const abrir = async () => {
+        const arquivo = await baixada;
         try {
+          return [await createImageBitmap(arquivo, { imageOrientation: 'flipY' }), false];
+        } catch {
+          // Navegador sem flipY no createImageBitmap: a GPU vira a foto
+          return [await createImageBitmap(arquivo), true];
+        }
+      };
+      const enviar = async () => {
+        if (!emUso()) return;
+        const [foto, virar] = await abrir();
+        await new Promise(resolve => (window.requestIdleCallback ? requestIdleCallback(resolve, { timeout: 250 }) : setTimeout(resolve, 40)));
+        if (!emUso()) return;
+        slot.image = [foto.width || 1, foto.height || 1];
+        slot.aspect = slot.image[0] / slot.image[1];
+        texture.flipY = virar;
+        texture.image = foto;
+        texture.update();
+        try {
+          const media = await createImageBitmap(foto, { resizeWidth: 8, resizeHeight: 8, resizeQuality: 'low' });
           const probe = document.createElement('canvas');
           probe.width = 8;
           probe.height = 8;
           const ctx = probe.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            ctx.drawImage(bitmap || image, 0, 0, 8, 8);
-            const data = ctx.getImageData(0, 0, 8, 8).data;
-            const avg = [0, 0, 0];
-            for (let i = 0; i < data.length; i += 4) {
-              avg[0] += data[i];
-              avg[1] += data[i + 1];
-              avg[2] += data[i + 2];
-            }
-            slot.color = avg.map(v => v / 64 / 255);
+          ctx.drawImage(media, 0, 0);
+          const data = ctx.getImageData(0, 0, 8, 8).data;
+          const avg = [0, 0, 0];
+          for (let i = 0; i < data.length; i += 4) {
+            avg[0] += data[i];
+            avg[1] += data[i + 1];
+            avg[2] += data[i + 2];
           }
+          slot.color = avg.map(v => v / 64 / 255);
         } catch {
           slot.color = [0.5, 0.5, 0.5];
         }
+        foto.close(); // a GPU já tem a cópia
+        if (!emUso()) return;
         slot.loaded = true;
         dirty = true;
         start();
       };
-      image.onload = () => {
-        fila = fila.then(enviar);
-      };
-      image.onerror = () => {
-        if (!alive) return;
+      fila = fila.then(enviar).catch(() => {
+        if (!emUso()) return;
         slot.failed = true;
         dirty = true;
         start();
-      };
-      image.src = item.src;
-      slot.dispose = () => {
-        image.onload = null;
-        image.onerror = null;
-        gl.deleteTexture(texture.texture);
-      };
+      });
+      slot.dispose = () => gl.deleteTexture(texture.texture);
       return slot;
     };
 
@@ -595,6 +602,8 @@ const FlexCarousel = ({
       if (focus.target === 0) return false;
       focus.target = 0;
       setFocusOpen(false);
+      // O botão Fechar vai sumir: devolve o foco ao carrossel
+      if (container !== document.activeElement && container.contains(document.activeElement)) container.focus({ preventScroll: true });
       dirty = true;
       start();
       return true;
@@ -666,10 +675,21 @@ const FlexCarousel = ({
     };
 
     let resizePending = false;
+    // Em tela de alta densidade, se o aparelho não acompanha, o desenho perde resolução em vez de perder quadros (nunca abaixo de 1x)
+    let escala = 1;
+    let lentos = 0;
+    const vigiar = intervalo => {
+      lentos = intervalo > 24 ? lentos + 1 : Math.max(0, lentos - 0.5);
+      if (lentos < 8 || escala < 0.6 || renderer.dpr <= 1) return;
+      lentos = 0;
+      escala *= 0.8;
+      resizePending = true;
+    };
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      const cheia = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      renderer.dpr = Math.min(cheia, Math.max(1, cheia * escala));
       renderer.setSize(width, height);
       target.setSize(Math.max(2, Math.round(width * renderer.dpr)), Math.max(2, Math.round(height * renderer.dpr)));
       lensUniforms.tScene.value = target.texture;
@@ -690,6 +710,7 @@ const FlexCarousel = ({
       if (!alive) return;
       const s = settingsRef.current;
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      if (introState.running || pointer.dragging || Math.abs(vel) > 30) vigiar(now - last);
       last = now;
       if (!s || !slots.length) {
         if (visible) raf = requestAnimationFrame(frame);
@@ -819,7 +840,7 @@ const FlexCarousel = ({
       const focusAmount = clamp01(focus.t);
       const focusEase = easeInOut(focusAmount);
       const focusW = focus.index >= 0 && focus.index < n ? m.widths[focus.index] : m.cardH;
-      const focusScale = Math.max(1, Math.min(1.3, (height * 0.84) / m.cardH, (width * 0.92) / focusW));
+      const focusScale = Math.max(1, Math.min(1.5, (height * 0.84) / m.cardH, (width * 0.92) / focusW));
       const nextLift = 1 + (focusScale - 1) * focusEase;
       if (Math.abs(nextLift - lift) > 0.0005) {
         lift = nextLift;
@@ -1035,7 +1056,8 @@ const FlexCarousel = ({
           while (pointer.samples.length > 2 && now - pointer.samples[0].t > 100) pointer.samples.shift();
         }
       }
-      dirty = true;
+      // Passar o mouse só troca o cursor: redesenhar tudo não muda um pixel
+      if (settingsRef.current?.followCursor) dirty = true;
       start();
     };
 
@@ -1082,7 +1104,6 @@ const FlexCarousel = ({
 
     const onPointerLeave = () => {
       pointer.over = false;
-      dirty = true;
       start();
     };
 
@@ -1124,13 +1145,13 @@ const FlexCarousel = ({
       const s = settingsRef.current;
       if (!s) return;
       const m = metrics(s);
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
         skipIntro();
         closeFocus();
         interactedAt = performance.now();
         step(m, 1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         skipIntro();
         closeFocus();
@@ -1184,6 +1205,7 @@ const FlexCarousel = ({
     intersectionObserver.observe(container);
 
     engineRef.current = {
+      close: closeFocus,
       wake: () => {
         dirty = true;
         start();
@@ -1243,6 +1265,9 @@ const FlexCarousel = ({
             <span>{String(list.length).padStart(2, '0')}</span>
           </span>
         </div>
+      )}
+      {focusOpen && (
+        <button type="button" className="flex-carousel__fechar" onClick={() => engineRef.current?.close()}>Fechar</button>
       )}
       <div className="flex-carousel__live" aria-live="polite" aria-atomic="true">
         {`${label}, ${active + 1} de ${list.length}`}

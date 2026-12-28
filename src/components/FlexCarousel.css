@@ -98,6 +98,21 @@
   opacity: 0.6;
 }
 
+.flex-carousel__fechar {
+  position: absolute;
+  top: 0.75rem;
+  right: var(--margem);
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--champanhe);
+  color: var(--preto);
+  font: 500 1rem/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .flex-carousel__live {
   position: absolute;
   width: 1px;

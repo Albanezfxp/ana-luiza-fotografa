@@ -1,12 +1,15 @@
 .social-card { position: relative; }
-.social-card__gatilho { color: var(--preto); }
+.social-card__gatilho { display: inline-block; margin: -0.65rem -0.5rem; padding: 0.65rem 0.5rem; color: var(--preto); }
 .social-card__cartao {
   position: absolute; left: 0; top: calc(100% + 0.5rem);
   width: 20rem; max-width: calc(100vw - 2 * var(--margem)); max-height: calc(100svh - 4rem);
   overflow: hidden auto; overscroll-behavior: contain;
   background: var(--preto); color: var(--marfim); border: 1px solid #a6885c55; border-radius: 12px;
   font-size: 0.9375rem; line-height: 1.45; transform-origin: 2rem top;
+  visibility: hidden; opacity: 0; scale: 0.92;
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), scale 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.25s;
 }
+.social-card__cartao[data-aberto] { visibility: visible; opacity: 1; scale: 1; transition-delay: 0s; }
 .social-card__capa { width: 100%; height: 5rem; object-fit: cover; object-position: 50% 28%; }
 .social-card__corpo { display: grid; gap: 0.85rem; padding: 1rem; }
 .social-card__quem { display: flex; align-items: center; gap: 0.75rem; }

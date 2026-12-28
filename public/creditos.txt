@@ -1,0 +1,9 @@
+Créditos de componentes deste site
+
+Transição de fotos: adaptada de Skiper30 (Parallax_002), de Skiper UI
+https://skiper-ui.com
+Autor: @gurvinder-singh02, https://gxuri.me
+
+Calendário da reserva: adaptado de Stay Picker, de Kokonut UI (licença MIT)
+https://kokonutui.com
+Autor: @dorianbaffier

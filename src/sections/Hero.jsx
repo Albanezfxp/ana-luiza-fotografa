@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import { prender, saida } from '../lib/prender.js';
 import retrato from '../assets/retrato-ana.webp';
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(useGSAP);
 
 export default function Hero() {
   const raiz = useRef(null);
@@ -13,9 +13,9 @@ export default function Hero() {
     () => {
       gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('.marca__texto', { yPercent: 105, duration: 1.5, ease: 'expo.out' });
-        const rolagem = { trigger: raiz.current, start: 'top top', end: 'bottom top', scrub: true };
-        gsap.to('.marca', { yPercent: -16, ease: 'none', scrollTrigger: rolagem });
-        gsap.to('.hero__retrato', { yPercent: 6, ease: 'none', scrollTrigger: rolagem });
+        const secao = raiz.current;
+        const descer = (classe, y) => [secao.querySelector(classe), [{ transform: 'translateY(0)' }, { transform: `translateY(${y}%)` }]];
+        return prender(secao, [descer('.marca', -16), descer('.hero__retrato', 6)], saida);
       });
     },
     { scope: raiz }
@@ -30,7 +30,7 @@ export default function Hero() {
       </p>
       <div className="hero__abre">
         <h1>Seu evento no ar enquanto acontece</h1>
-        <p>Cobertura em tempo real nos Stories, fotos e vídeos editados. Tudo gravado com celular, em João Pessoa e região.</p>
+        <p>Registro seu evento em tempo real nos Stories e entrego fotos e vídeos editados em até 48h. Atendo João Pessoa e região.</p>
       </div>
     </section>
   );

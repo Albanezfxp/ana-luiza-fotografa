@@ -1,0 +1,61 @@
+.stay { --sai: cubic-bezier(0.22, 1, 0.36, 1); display: grid; gap: 0.35rem; min-width: 0; font-weight: 500; }
+.stay__campo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-width: 0; height: 3.1rem; padding: 0 0.9rem; border: 1.5px solid var(--champanhe); border-radius: 10px; background: #161311cc; color: inherit; font: inherit; font-weight: 400; font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; cursor: pointer; transition: background 0.2s; }
+.stay__campo:hover { background: var(--carvao); }
+.stay__campo[data-vazio] { color: var(--suave); }
+.stay svg { flex: none; width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.stay__campo svg { color: var(--champanhe); }
+
+.stay__janela { position: fixed; inset: auto; width: 18.5rem; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); margin: 0; padding: 0; overflow: auto; border: 1px solid #a6885c55; border-radius: 14px; background: var(--preto); color: var(--marfim); font-weight: 400; }
+.stay__janela::backdrop { background: #16131199; opacity: 0; transition: opacity 0.3s; }
+.stay__janela[data-visivel]::backdrop { opacity: 1; }
+.stay__janela :focus-visible { outline-color: var(--champanhe); }
+.stay__corpo { display: grid; padding: 0.75rem; user-select: none; -webkit-user-select: none; }
+
+.stay__modos { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 10px; background: var(--carvao); }
+.stay__modos button { min-height: 2rem; border: 0; border-radius: 7px; background: none; color: var(--suave); font: inherit; font-size: 0.875rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.stay__modos button:hover { color: var(--marfim); }
+.stay__modos button[aria-pressed='true'] { background: var(--champanhe); color: var(--preto); font-weight: 500; }
+
+.stay__mes { display: flex; align-items: center; margin-top: 0.5rem; }
+.stay__mes h3 { flex: 1; padding-left: 0.4rem; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.025em; }
+.stay__mes h3 span { display: inline-block; animation: stay-vira 0.35s var(--sai) backwards; }
+.stay__mes button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; transition: background 0.2s; }
+.stay__mes button:hover:not(:disabled) { background: var(--carvao); }
+.stay__mes button:disabled { opacity: 0.3; cursor: default; }
+.stay__semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 0.1rem; font-size: 0.75rem; text-align: center; color: var(--suave); }
+
+/* Altura fixa, dividida pelas semanas do mês: trocar de mês não move os botões */
+.stay__grade { --altura: 11.25rem; --alto: calc(var(--altura) / var(--linhas)); position: relative; isolation: isolate; display: grid; grid-template: repeat(var(--linhas), var(--alto)) / repeat(7, minmax(0, 1fr)); margin-top: 0.25rem; touch-action: none; animation: stay-vira 0.35s var(--sai) backwards; }
+@keyframes stay-vira { from { transform: translateX(calc(var(--dir) * 18px)); opacity: 0; } }
+.stay__grade button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.9375rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.stay__grade button span { position: relative; display: grid; place-items: center; width: calc(var(--alto) - 2px); height: calc(var(--alto) - 2px); border: 1.5px solid transparent; border-radius: 50%; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.stay__grade button:focus-visible { outline: none; }
+.stay__grade button:focus-visible span { outline: 2px solid var(--champanhe); outline-offset: 1px; }
+.stay__grade button:hover:not(:disabled, [data-ponta]) span { border-color: #ddcea688; }
+.stay__grade button:disabled { opacity: 0.32; cursor: default; }
+.stay__grade [data-hoje] span::after { content: ''; position: absolute; bottom: 0.15rem; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+.stay__grade [data-alvo] span { border-color: var(--champanhe); }
+.stay__grade [data-ponta] span { background: var(--champanhe); color: var(--preto); font-weight: 500; }
+
+.stay__faixa { position: absolute; inset: calc(var(--linha) * var(--alto) + 1px) 0 auto; z-index: -2; height: calc(var(--alto) - 2px); background: #4a4033; pointer-events: none; transition: clip-path 0.35s var(--sai); animation: stay-faixa 0.35s var(--sai) backwards; }
+.stay__faixa--cheia { z-index: -1; background: var(--dourado); animation-timing-function: linear; }
+@keyframes stay-faixa { from { clip-path: var(--de); } }
+.stay__corpo[data-confirmado] .stay__grade [aria-pressed='true'] span { color: var(--preto); transition-duration: 0.4s; }
+
+.stay__pe { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.6rem; margin-top: 0.6rem; }
+.stay__resumo { min-width: 0; padding-left: 0.4rem; font-size: 0.875rem; line-height: 1.3; text-wrap: balance; }
+.stay__usar { flex: none; min-height: 2.4rem; padding-inline: 0.95rem; border: 0; border-radius: 8px; background: var(--champanhe); color: var(--preto); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background 0.2s, opacity 0.2s; }
+.stay__usar:hover { background: var(--marfim); }
+.stay__usar[aria-disabled='true'] { background: var(--carvao); color: var(--suave); cursor: default; }
+.stay__nota { margin-top: 0.45rem; padding-left: 0.4rem; font-size: 0.8125rem; line-height: 1.35; color: var(--suave); }
+
+/* No celular, o calendário sobe do pé da tela */
+@media (max-width: 760px) {
+  .stay__janela { inset: auto 0 0; width: 100%; max-width: none; border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
+  /* Mais folga que no computador: aqui se toca com o dedo */
+  .stay__corpo { max-width: 24rem; margin-inline: auto; padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .stay__grade { --altura: 13.25rem; }
+  .stay__grade button { font-size: 1rem; }
+  .stay__modos button { min-height: 2.35rem; }
+  .stay__mes button, .stay__usar { min-width: 2.75rem; min-height: 2.75rem; }
+}

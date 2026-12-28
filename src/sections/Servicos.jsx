@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rolarAte } from '../lib/useSmoothScroll.js';
 import { servicos } from '../content/servicos.js';
-import { whatsapp } from '../content/site.js';
 
 const itens = servicos.flatMap(g => g.itens);
 const fotos = [...new Map(itens.map(({ foto }) => [foto.src, foto])).values()];
@@ -15,6 +14,7 @@ const meio = el => {
 
 export default function Servicos() {
   const raiz = useRef(null);
+  const visor = useRef(null);
   const botoes = useRef([]);
   const indo = useRef(false);
   const [atual, setAtual] = useState(0);
@@ -26,33 +26,55 @@ export default function Servicos() {
     return () => clearTimeout(espera);
   }, [atual]);
 
+  // Só o vídeo do serviço ativo toca, e só com o visor na tela
+  useEffect(() => {
+    const filme = visor.current.querySelector('[data-ativa] video');
+    if (!filme || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const tocar = new IntersectionObserver(leituras =>
+      leituras.at(-1).isIntersecting ? filme.play().catch(() => {}) : filme.pause()
+    );
+    tocar.observe(filme);
+    return () => {
+      tocar.disconnect();
+      filme.pause();
+    };
+  }, [foto]);
+
   // O serviço mais perto da linha de leitura fica ativo
   useEffect(() => {
-    let quadro;
-    const seguir = () => {
+    let centros = [];
+    let topo = 0;
+    let base = 0;
+    let linha = 0;
+    // Medir durante a rolagem obriga o navegador a refazer o layout: as posições ficam guardadas até a página mudar de tamanho
+    const medir = () => {
       const { top, bottom } = raiz.current.getBoundingClientRect();
-      if (indo.current || top > window.innerHeight || bottom < 0) return;
-      const linha = linhaDeLeitura();
-      const distancias = botoes.current.map(b => Math.abs(meio(b) - linha));
-      setAtual(distancias.indexOf(Math.min(...distancias)));
+      topo = top + window.scrollY - window.innerHeight;
+      base = bottom + window.scrollY;
+      linha = linhaDeLeitura();
+      centros = botoes.current.map(b => meio(b) + window.scrollY);
+      aoRolar();
     };
     const aoRolar = () => {
-      cancelAnimationFrame(quadro);
-      quadro = requestAnimationFrame(seguir);
+      const y = window.scrollY;
+      if (indo.current || y < topo || y > base) return;
+      const distancias = centros.map(c => Math.abs(c - y - linha));
+      setAtual(distancias.indexOf(Math.min(...distancias)));
     };
+    const observador = new ResizeObserver(medir);
     const soltar = () => {
       indo.current = false;
     };
     const passivo = { passive: true };
     window.addEventListener('scroll', aoRolar, passivo);
-    window.addEventListener('resize', aoRolar);
+    window.addEventListener('resize', medir);
+    observador.observe(document.body);
     window.addEventListener('wheel', soltar, passivo);
     window.addEventListener('touchmove', soltar, passivo);
-    aoRolar();
     return () => {
-      cancelAnimationFrame(quadro);
+      observador.disconnect();
       window.removeEventListener('scroll', aoRolar);
-      window.removeEventListener('resize', aoRolar);
+      window.removeEventListener('resize', medir);
       window.removeEventListener('wheel', soltar);
       window.removeEventListener('touchmove', soltar);
     };
@@ -69,19 +91,21 @@ export default function Servicos() {
   return (
     <section className="servicos" id="servicos" ref={raiz} aria-labelledby="servicos-titulo">
       <div className="servicos__lado">
-        <h2 id="servicos-titulo">O que a Ana grava</h2>
+        <h2 id="servicos-titulo">Serviços</h2>
         <div className="servicos__palco">
-          <div className="servicos__visor" style={{ '--forma': foto.forma, '--real': foto.real, '--x': foto.foco[0], '--y': foto.foco[1] }}>
+          <div className="servicos__visor" ref={visor} style={{ '--forma': foto.forma }}>
             {fotos.map(f => (
-              <img key={f.src} src={f.src} alt={f.alt} loading="lazy" data-ativa={f === foto || undefined} aria-hidden={f !== foto} />
+              <div key={f.src} className="servicos__foto" data-ativa={f === foto || undefined} aria-hidden={f !== foto}>
+                {f.video ? (
+                  <video src={f.video} poster={f.src} aria-label={f.alt} muted loop playsInline preload="none" tabIndex={-1} />
+                ) : (
+                  <img src={f.src} alt={f.alt} loading="lazy" decoding="async" />
+                )}
+                {/* A entrada em foco: esta cópia borrada, desenhada uma vez, some por cima da nítida */}
+                <span className="servicos__nevoa" aria-hidden="true"><img src={f.src} alt="" loading="lazy" decoding="async" /></span>
+              </div>
             ))}
-            {foto.provisoria && <span className="servicos__provisoria">Provisória</span>}
-            <i className="servicos__foco"><b key={foto.src} /></i>
           </div>
-        </div>
-        <div className="servicos__pe">
-          <a className="botao" href={whatsapp} target="_blank" rel="noopener">Pedir orçamento</a>
-          <p>Contrate um só ou combine vários. O valor depende do que você precisa.</p>
         </div>
       </div>
 

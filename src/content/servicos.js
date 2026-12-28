@@ -1,44 +1,35 @@
-import { foto, provisoria } from './fotos.js';
+import { foto, video } from './fotos.js';
 
-// forma: proporção do visor; real: proporção do arquivo; foco: ponto do assunto, em % da foto
-const quadro = (imagem, forma, real, foco) => ({ ...imagem, forma, real, foco });
+// forma: proporção do visor
+const quadro = (imagem, forma) => ({ ...imagem, forma });
 
-const costas = quadro(foto('gravando-de-costas', 'Ana Luiza de costas, gravando com o celular'), 0.75, 0.563, [48, 43]);
-const festa = quadro(foto('gravando-festa-baloes', 'Ana Luiza gravando uma festa com balões azuis'), 0.75, 0.563, [62, 38]);
-const luzes = quadro(foto('gravando-festa-luzes', 'Ana Luiza gravando a festa sob luzes coloridas'), 0.75, 0.563, [60, 36]);
-const retrato = quadro(foto('retrato-celular', 'Ana Luiza com o celular na frente de um dos olhos'), 0.75, 0.667, [40, 27]);
-const editando = quadro(foto('editando-no-celular', 'Ana Luiza editando um vídeo no celular'), 0.75, 0.563, [82, 78]);
-
-// Sem a provisória (no build), entra uma foto da Ana trabalhando
-const ate = (provisoria, reserva) => (provisoria.src ? provisoria : reserva);
-
-// Trocar cada provisória pela foto real do serviço quando o material chegar
 export const servicos = [
   {
     grupo: 'Celebrações',
     itens: [
-      { nome: 'Casamentos', foto: ate(quadro(provisoria('casamento-noiva-buque-escuro', 'Noiva segurando o buquê'), 1.5, 1.5, [46, 52]), costas) },
-      { nome: 'Aniversários e eventos sociais', foto: ate(quadro(provisoria('aniversario-vela-faisca', 'Vela de faísca acesa'), 1.5, 1.5, [47, 52]), luzes) },
-      { nome: 'Formaturas', foto: ate(quadro(provisoria('formatura-capelo-sorriso', 'Formanda sorrindo de capelo'), 1.5, 1.5, [46, 38]), retrato) },
-      { nome: 'Chá revelação e eventos familiares', foto: festa },
-      { nome: 'Mêsversários e eventos infantis', foto: ate(quadro(provisoria('infantil-baloes-coloridos', 'Balões coloridos'), 1, 0.859, [50, 30]), costas) }
+      { nome: 'Casamentos', foto: quadro(foto('casamento-igreja', 'Casal dançando em frente a uma igreja'), 0.75) },
+      { nome: 'Aniversários e eventos sociais', foto: quadro(foto('aniversario-bolo-faisca', 'Bolo de aniversário com vela de faísca acesa'), 0.75) },
+      // Falta foto de formatura: trocar quando a Ana enviar
+      { nome: 'Formaturas', foto: quadro(foto('gravando-festa-luzes', 'Ana Luiza gravando a festa sob luzes coloridas'), 0.75) },
+      { nome: 'Chá revelação e eventos familiares', foto: quadro(foto('gravando-festa-baloes', 'Ana Luiza gravando uma festa com balões azuis'), 0.75) },
+      { nome: 'Mêsversários e eventos infantis', foto: quadro(foto('infantil-fundo-do-mar', 'Mesa de festa com tema fundo do mar'), 0.75) }
     ]
   },
   {
     grupo: 'Empresas e marcas',
     itens: [
-      { nome: 'Inaugurações', foto: ate(quadro(provisoria('empresas-cafe-interior', 'Interior de uma cafeteria com clientes'), 0.75, 0.667, [70, 56]), luzes) },
-      { nome: 'Palestras e eventos corporativos', foto: ate(quadro(provisoria('celular-gravando-luzes', 'Celular gravando luzes à noite'), 1.5, 1.5, [49, 50]), retrato) },
-      { nome: 'Divulgação de lojas e empresas', foto: ate(quadro(provisoria('empresas-luminarias-vitrine', 'Luminárias acesas em uma vitrine'), 0.75, 0.667, [37, 50]), costas) },
-      { nome: 'Conteúdo para produtos e serviços', foto: ate(quadro(provisoria('empresas-maquiagem-paleta', 'Paleta de maquiagem e pincéis'), 1.5, 1.5, [42, 62]), festa) }
+      { nome: 'Inaugurações', foto: quadro(foto('loja-inauguracao', 'Mulher sorrindo em uma loja decorada com balões'), 0.75) },
+      { nome: 'Palestras e eventos corporativos', foto: quadro(foto('palestra-palco', 'Palestrante no palco ao lado do telão'), 0.75) },
+      { nome: 'Divulgação de lojas e empresas', foto: quadro(video('loja', 'Vídeo de uma loja: vendedora, etiqueta e tênis'), 0.75) },
+      { nome: 'Conteúdo para produtos e serviços', foto: quadro(video('trancas', 'Vídeo de um estúdio de tranças: mãos trançando o cabelo'), 0.75) }
     ]
   },
   {
-    grupo: 'Conteúdo',
+    grupo: 'Formatos',
     itens: [
-      { nome: 'Fotos e vídeos mobile', foto: retrato },
-      { nome: 'Criação e edição de Reels', foto: editando },
-      { nome: 'Storymaker em tempo real', foto: luzes }
+      { nome: 'Fotos e vídeos com celular', foto: quadro(foto('gravando-de-costas', 'Ana Luiza de costas, gravando com o celular'), 0.75) },
+      { nome: 'Criação e edição de Reels', foto: quadro(foto('editando-no-celular', 'Ana Luiza editando um vídeo no celular'), 0.75) },
+      { nome: 'Stories em tempo real', foto: quadro(video('stories', 'Vídeo de um celular passando os stories de uma festa'), 0.75) }
     ]
   }
 ];
